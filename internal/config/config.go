@@ -2,10 +2,16 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/kelseyhightower/envconfig"
 )
+
+const defaultPort = "8080"
+
+var ErrEmptyServiceName = errors.New("config: service name cannot be empty")
 
 type Config struct {
 	ServiceName string `required:"true" envconfig:"service_name"`
@@ -17,20 +23,20 @@ type Config struct {
 func Load() (*Config, error) {
 	c := Config{}
 	if err := envconfig.Process("", &c); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("config: %w", err)
 	}
 
+	c.ServiceName = strings.TrimSpace(c.ServiceName)
 	if c.ServiceName == "" {
-		return nil, errors.New("service name cannot be empty")
+		return nil, ErrEmptyServiceName
 	}
 
 	if c.InstanceID == "" {
-		id := uuid.New()
-		c.InstanceID = id.String()
+		c.InstanceID = uuid.NewString()
 	}
 
 	if c.Port == "" {
-		c.Port = "8080"
+		c.Port = defaultPort
 	}
 
 	return &c, nil

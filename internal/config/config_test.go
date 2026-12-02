@@ -13,10 +13,11 @@ import (
 func TestLoadConfig(t *testing.T) {
 	// Table driven test cases
 	testCases := []struct {
-		name     string
-		envSetup map[string]string
-		expected *config.Config
-		wantErr  bool
+		name        string
+		envSetup    map[string]string
+		expected    *config.Config
+		wantErr     bool
+		expectedErr error
 	}{
 		{
 			name: "Load success with all valid fields",
@@ -58,7 +59,8 @@ func TestLoadConfig(t *testing.T) {
 				"INSTANCE_ID":  "ABC123",
 				"PORT":         "8080",
 			},
-			wantErr: true,
+			wantErr:     true,
+			expectedErr: config.ErrEmptyServiceName,
 		},
 		{
 			name: "Empty INSTANCE_ID auto-generates UUID",
@@ -87,6 +89,16 @@ func TestLoadConfig(t *testing.T) {
 			},
 			wantErr: false,
 		},
+		{
+			name: "Service name has empty space",
+			envSetup: map[string]string{
+				"SERVICE_NAME": "   ",
+				"INSTANCE_ID":  "ABC123",
+				"PORT":         "8080",
+			},
+			wantErr: true,
+			expectedErr: config.ErrEmptyServiceName,
+		},
 	}
 
 	for _, tc := range testCases {
@@ -109,6 +121,9 @@ func TestLoadConfig(t *testing.T) {
 
 			if tc.wantErr {
 				require.Error(t, err)
+				if tc.expectedErr != nil {
+					require.ErrorIs(t, err, tc.expectedErr)
+				}
 				assert.Nil(t, cfg)
 				return
 			}
