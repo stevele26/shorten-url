@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stevele26/shorten-url/internal/handler"
@@ -10,6 +11,7 @@ import (
 
 type Engine interface {
 	Start() error
+	ServeHTTP(w http.ResponseWriter, r *http.Request)
 }
 
 type engine struct {
@@ -25,6 +27,10 @@ func NewEngine() Engine {
 
 func (e *engine) Start() error {
 	return e.app.Run(fmt.Sprintf(":%d", 8080))
+}
+
+func (e *engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	e.app.ServeHTTP(w, r)
 }
 
 // Register handlers
